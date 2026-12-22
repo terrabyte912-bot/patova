@@ -139,6 +139,11 @@
   .dos .boton { font-size: 20px; }
   .dos .boton + .boton { flex: 0 0 34%; }
 
+  .mic { user-select: none; -webkit-user-select: none; }
+  .mic.abriendo { background: #8f80b8; }
+  .mic.escuchando { animation: escucha .9s ease-in-out infinite alternate; }
+  @keyframes escucha { to { box-shadow: 0 5px 0 var(--n), 0 0 0 9px rgba(255,59,78,.35); } }
+
   /* Lo nuevo de la web: frases que quedan, modo previa y clave */
   .quedan { display: flex; gap: 3px; align-items: center; margin-top: 6px; font-size: 11px; color: #b9a9e0; }
   .quedan i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #2e1d4a; border: 2px solid var(--n); }
@@ -248,7 +253,7 @@
       <form class="hablar" id="form">
         <input id="texto" autocomplete="off" placeholder="Convencelo…">
         <button type="submit" class="enviar" id="enviar" aria-label="Decir"><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M12 6l6 6-6 6"/></svg></button>
-        <button type="button" class="mic" id="mic" aria-label="Mantené para hablar"><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+        <button type="button" class="mic" id="mic" aria-label="Hablar: mantené apretado, o tocá una vez"><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
       </form>
       <button class="boton chico oculto" id="cerrar"></button>
     </div>
@@ -300,6 +305,7 @@
 import { FRASES, ErrorClave, azar, situaciones, crearIA, probarClave, crearPartida, saludar, decir as hablarle, ordenar } from "./juego.mjs";
 import { personajes as todos } from "./personajes.mjs";
 import listos from "./listos.mjs";
+import { crearMic } from "./mic.mjs";
 
 const $ = (id) => document.getElementById(id);
 const leer = (k, si) => { try { return JSON.parse(localStorage.getItem(k)) ?? si; } catch { return si; } };
@@ -313,7 +319,7 @@ let elegido = 0, partida = null, ocupado = false, ronda = null;
 const PANTALLAS = ["inicio", "juego", "final", "turno", "podio"], PASOS = ["pasoPatova", "pasoLook", "pasoPrevia"];
 const mostrar = (id) => PANTALLAS.forEach((s) => $(s).classList.toggle("oculto", s !== id));
 const paso = (id) => PASOS.forEach((s) => $(s).classList.toggle("oculto", s !== id));
-function inicio() { callar(); partida = ronda = null; $("menu").classList.add("oculto"); paso("pasoPatova"); mostrarPatova(); mostrar("inicio"); }
+function inicio() { callar(); mic?.cancelar(); partida = ronda = null; $("menu").classList.add("oculto"); paso("pasoPatova"); mostrarPatova(); mostrar("inicio"); }
 
 // La clave de Gemini: la pega cada uno y queda solo en su celular.
 let despues = null;
@@ -519,7 +525,7 @@ async function jugar(datos) {
   contesta(r);
 }
 $("empezar").onclick = () => conClave(() => { const quien = personajes[elegido]; ronda = null; jugar({ quien, mania: azar(quien.manias), situacion: azar(situaciones), look: lookElegido() }); });
-$("pausa").onclick = () => { callar(); $("menu").classList.remove("oculto"); };
+$("pausa").onclick = () => { callar(); mic?.cancelar(); $("menu").classList.remove("oculto"); };
 $("seguir").onclick = () => $("menu").classList.add("oculto");
 
 async function decir(texto) {
@@ -598,36 +604,33 @@ $("mandar").onclick = async () => {
   URL.revokeObjectURL(a.href);
 };
 
-// Mantener para hablar. Escucha hasta que soltás: si el navegador corta solo, vuelve a arrancar y suma lo anterior.
+// El micrófono: mantener apretado, o tocar una vez y hablar (las reglas están en mic.mjs).
 const Reconocer = window.SpeechRecognition || window.webkitSpeechRecognition;
+let mic = null;
 if (!Reconocer) $("mic").classList.add("oculto");
 else {
   $("enviar").classList.add("oculto");
   $("texto").oninput = () => $("enviar").classList.toggle("oculto", !$("texto").value);
-  const rec = new Reconocer();
-  rec.lang = "es-UY"; rec.interimResults = false;
-  rec.continuous = !/Android/i.test(navigator.userAgent); // en Android, seguido repite las palabras
-  let dicho = "", antes = "", apretado = false;
-  rec.onresult = (e) => { dicho = antes + Array.from(e.results).map((r) => r[0].transcript.trim()).join(" "); };
-  rec.onerror = (e) => {
-    if (e.error !== "not-allowed" && e.error !== "service-not-allowed") return;
-    apretado = false;
-    $("yo").textContent = "Dale permiso al micrófono, o escribilo.";
-  };
-  rec.onend = () => {
-    if (apretado) { antes = dicho ? dicho + " " : ""; try { rec.start(); } catch {} return; }
-    $("mic").classList.remove("escuchando");
-    if (dicho.trim()) decir(dicho);
-    dicho = antes = "";
-  };
+  mic = crearMic({
+    Reconocer, android: /Android/i.test(navigator.userAgent),
+    alEstado(estado, extra) {
+      $("mic").classList.toggle("abriendo", estado === "abriendo" || estado === "cerrando");
+      $("mic").classList.toggle("escuchando", estado === "escuchando");
+      if (estado === "abriendo") $("yo").textContent = extra || "Esperá un segundo…";
+      if (estado === "escuchando") $("yo").textContent = extra ? "Te escucho. Se manda solo cuando termines." : "Te escucho. Soltá para mandar.";
+      if (estado === "quieto") $("yo").textContent = extra;
+    },
+    alOir(t) { $("yo").textContent = t; },
+    alMandar: decir,
+  });
   $("mic").onpointerdown = (e) => {
-    if (ocupado) return;
-    $("mic").setPointerCapture(e.pointerId); // que no se corte si el dedo se corre del botón
-    callar(); dicho = antes = ""; apretado = true;
-    $("mic").classList.add("escuchando");
-    try { rec.start(); } catch {}
+    if (ocupado) { $("yo").textContent = "Esperá, que está pensando."; return; }
+    try { $("mic").setPointerCapture(e.pointerId); } catch {} // que no se corte si el dedo se corre del botón
+    callar();
+    mic.apretar();
   };
-  $("mic").onpointerup = $("mic").onpointercancel = () => { apretado = false; try { rec.stop(); } catch {} };
+  $("mic").onpointerup = () => mic.soltar();
+  $("mic").onpointercancel = () => mic.interrumpir();
   $("mic").oncontextmenu = (e) => e.preventDefault();
 }
 
