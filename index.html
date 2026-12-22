@@ -126,12 +126,25 @@
   .globo { margin-top: auto; margin-bottom: 16px; font-size: 18px; }
   .globo::after { bottom: auto; top: -26px; border-top-color: transparent; border-bottom: 14px solid var(--n); }
   .abajo { margin-top: 0; }
+  /* Centrados y enteros en cualquier celular: el patovica usa el lugar que queda entre el cartel y los botones. */
+  main { overflow: clip; }
+  #inicio { padding-top: 16px; }
+  .cartel h1 { font-size: clamp(46px, 9dvh, 74px); }
+  .cartel p { font-size: clamp(12px, 2.1dvh, 17px); }
+  #inicio .patova, #inicio .patova.entero { position: static; flex: 1 1 0; min-height: 0; width: 100%; height: auto; margin: 10px 0 -8px; object-fit: contain; object-position: 50% 100%; transform: none; animation: respira2 3.2s ease-in-out infinite; }
+  #inicio .pie { margin-top: 0; }
+  @keyframes respira2 { 50% { transform: scale(1.012, 1.008); } }
+  #patovica.entero { height: min(calc(72% * var(--tam, 1)), 78%); }
+  .dos { display: flex; gap: 10px; }
+  .dos .boton { font-size: 20px; }
+  .dos .boton + .boton { flex: 0 0 34%; }
+
   /* Lo nuevo de la web: frases que quedan, modo previa y clave */
-  .quedan { display: flex; gap: 4px; align-items: center; margin-top: 6px; font-size: 11px; color: #b9a9e0; }
-  .quedan i { width: 12px; height: 12px; border-radius: 50%; background: #2e1d4a; border: 2px solid var(--n); }
+  .quedan { display: flex; gap: 3px; align-items: center; margin-top: 6px; font-size: 11px; color: #b9a9e0; }
+  .quedan i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #2e1d4a; border: 2px solid var(--n); }
   .quedan i.on { background: var(--oro); }
   .quedan.ultima i.on { background: var(--rojo); }
-  .quedan b { margin-left: 4px; font-weight: 700; }
+  .quedan b { white-space: nowrap; margin-left: 4px; font-weight: 700; }
   .links { display: flex; justify-content: center; gap: 18px; flex-wrap: wrap; }
   .nombres { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; min-height: 38px; margin-bottom: 10px; }
   .sumar { display: flex; gap: 8px; margin: 0; }
@@ -165,8 +178,7 @@
         <div class="nombre-patova"><b><span id="pNombre">El Patova</span><span id="pGanado" class="oculto" title="Ya le ganaste"><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span></b><span id="pApodo">El de siempre</span><div class="nivel" id="pNivel"></div></div>
         <button class="redondo" id="pDespues" aria-label="Patovica siguiente"><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
       </div>
-      <button class="boton" id="previa">CON AMIGOS</button>
-      <button class="boton chico rosa" id="elegir">JUGAR SOLO</button>
+      <div class="dos"><button class="boton" id="previa">CON AMIGOS</button><button class="boton rosa" id="elegir">SOLO</button></div>
       <div class="links"><button class="link" id="mandar">Guardar las charlas</button><button class="link" id="cambiarClave">Cambiar la clave</button></div>
     </div>
     <div class="pie oculto" id="pasoLook">
@@ -619,6 +631,7 @@ else {
 }
 
 mostrarPatova();
+for (const p of personajes) new Image().src = foto(p.id, "neutro"); // que al pasar de uno a otro ya estén
 </script>
 </body>
 </html>
