@@ -141,8 +141,7 @@
 
   .mic { user-select: none; -webkit-user-select: none; }
   .mic.abriendo { background: #8f80b8; }
-  .mic.escuchando { animation: escucha .9s ease-in-out infinite alternate; }
-  @keyframes escucha { to { box-shadow: 0 5px 0 var(--n), 0 0 0 9px rgba(255,59,78,.35); } }
+  .mic.escuchando { box-shadow: 0 5px 0 var(--n), 0 0 0 calc(3px + 14px * var(--nivel, 0)) rgba(255,59,78,.4); transition: box-shadow .1s; } /* el aro crece con tu voz */
 
   /* Lo nuevo de la web: frases que quedan, modo previa y clave */
   .quedan { display: flex; gap: 3px; align-items: center; margin-top: 6px; font-size: 11px; color: #b9a9e0; }
@@ -302,10 +301,11 @@
 
 </main>
 <script type="module">
-import { FRASES, ErrorClave, azar, situaciones, crearIA, probarClave, crearPartida, saludar, decir as hablarle, ordenar } from "./juego.mjs";
-import { personajes as todos } from "./personajes.mjs";
-import listos from "./listos.mjs";
-import { crearMic } from "./mic.mjs";
+// Al publicar cambios en estos archivos, subir el número: si no, el celular mezcla los viejos con la página nueva.
+import { FRASES, ErrorClave, azar, situaciones, crearIA, probarClave, crearPartida, saludar, decir as hablarle, oir, ordenar } from "./juego.mjs?v=7";
+import { personajes as todos } from "./personajes.mjs?v=7";
+import listos from "./listos.mjs?v=7";
+import { crearMic, grabar, hayMicro } from "./mic.mjs?v=7";
 
 const $ = (id) => document.getElementById(id);
 const leer = (k, si) => { try { return JSON.parse(localStorage.getItem(k)) ?? si; } catch { return si; } };
@@ -314,7 +314,7 @@ const CARAS = ["neutro", "sospecha", "sonrisa", "risa", "enojado", "pasa"];
 const personajes = todos.filter((p) => listos.includes(p.id));
 const foto = (id, c) => `caras/${id}-${CARAS.includes(c) ? c : "neutro"}.webp`;
 const ganados = new Set(leer("patova-ganados", []));
-let elegido = 0, partida = null, ocupado = false, ronda = null;
+let elegido = 0, partida = null, ocupado = false, ronda = null, mic = null;
 
 const PANTALLAS = ["inicio", "juego", "final", "turno", "podio"], PASOS = ["pasoPatova", "pasoLook", "pasoPrevia"];
 const mostrar = (id) => PANTALLAS.forEach((s) => $(s).classList.toggle("oculto", s !== id));
@@ -558,7 +558,7 @@ $("form").onsubmit = (e) => {
   const t = $("texto").value;
   $("texto").value = "";
   $("texto").blur();
-  if (Reconocer) $("enviar").classList.add("oculto");
+  if (mic) $("enviar").classList.add("oculto");
   decir(t);
 };
 
@@ -605,23 +605,33 @@ $("mandar").onclick = async () => {
 };
 
 // El micrófono: mantener apretado, o tocar una vez y hablar (las reglas están en mic.mjs).
-const Reconocer = window.SpeechRecognition || window.webkitSpeechRecognition;
-let mic = null;
-if (!Reconocer) $("mic").classList.add("oculto");
+async function escuchar(wav) {
+  if (ocupado || !partida || partida.final) return;
+  const p = partida, antes = $("globo").textContent;
+  pensar(true);
+  let texto = "", error = null;
+  try { texto = await oir(wav, preguntar); } catch (e) { error = e; }
+  if (partida !== p) return;
+  pensar(false);
+  $("globo").textContent = antes;
+  if (texto) return decir(texto);
+  if (error instanceof ErrorClave) return pedirClave(error.message);
+  $("yo").textContent = !error ? "No te entendí. Hablá más cerca del celular." : /cupo|trabó/.test(error.message) ? error.message : "Se cortó internet. Decilo de nuevo.";
+}
+if (!hayMicro()) $("mic").classList.add("oculto");
 else {
   $("enviar").classList.add("oculto");
   $("texto").oninput = () => $("enviar").classList.toggle("oculto", !$("texto").value);
   mic = crearMic({
-    Reconocer, android: /Android/i.test(navigator.userAgent),
+    grabar, alMandar: escuchar,
+    alNivel(v) { $("mic").style.setProperty("--nivel", Math.min(1, v * 6).toFixed(2)); },
     alEstado(estado, extra) {
       $("mic").classList.toggle("abriendo", estado === "abriendo" || estado === "cerrando");
       $("mic").classList.toggle("escuchando", estado === "escuchando");
       if (estado === "abriendo") $("yo").textContent = extra || "Esperá un segundo…";
-      if (estado === "escuchando") $("yo").textContent = extra ? "Te escucho. Se manda solo cuando termines." : "Te escucho. Soltá para mandar.";
+      if (estado === "escuchando") $("yo").textContent = extra ? "Te escucho. Tocá de nuevo para mandar." : "Te escucho. Soltá para mandar.";
       if (estado === "quieto") $("yo").textContent = extra;
     },
-    alOir(t) { $("yo").textContent = t; },
-    alMandar: decir,
   });
   $("mic").onpointerdown = (e) => {
     if (ocupado) { $("yo").textContent = "Esperá, que está pensando."; return; }

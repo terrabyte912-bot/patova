@@ -117,6 +117,16 @@ export function aplicarPuntos(p, j) {
   else if (p.confianza <= 0 || p.turnos >= FRASES) p.final = "rebota";
 }
 
+// Pasa a texto lo que grabó el micrófono. "" si no habla nadie.
+// Va en un pedido aparte, sin contarle el juego: si conoce la situación, con ruido inventa lo que dijiste.
+export async function oir(wav, preguntar) {
+  const r = await preguntar("Transcribís audio en español rioplatense. Respondé solo con las palabras que dice la persona que se oye más cerca, tal cual, sin comillas. Puede haber música o gente de fondo: ignoralas. Si nadie habla (silencio, ruido, música), respondé exactamente: [SIN VOZ]", [{ role: "user", content: [
+    { type: "input_audio", input_audio: { data: wav, format: "wav" } },
+    { type: "text", text: "Transcribí." },
+  ] }]);
+  return /SIN VOZ/.test(r) ? "" : r.trim().slice(0, 500);
+}
+
 export async function decir(p, texto, preguntar) {
   texto = String(texto).slice(0, 500);
   const meta = p.quien.meta, quedan = FRASES - p.turnos;

@@ -1,70 +1,62 @@
-// El micrófono, con un reconocedor de mentira y el reloj a mano: node probar-mic.mjs
+// El micrófono, con una grabación de mentira y el reloj a mano: node probar-mic.mjs
 import assert from "node:assert";
 import { mock } from "node:test";
-import { crearMic } from "./mic.mjs";
+import { crearMic, aWav } from "./mic.mjs";
 
 mock.timers.enable({ apis: ["setTimeout", "Date"] });
-const pasa = (ms) => mock.timers.tick(ms);
-const armar = (android) => {
-  const s = { sesiones: [], mandado: [], estado: "", aviso: "", fallaStart: 0 };
-  class Reconocer {
-    constructor() { s.sesiones.push(this); }
-    start() { if (s.fallaStart) { s.fallaStart--; throw new Error("InvalidStateError"); } }
-    stop() { this.parado = true; }
-    abort() {}
-    oye(...t) { this.onresult({ results: t.map((x) => [{ transcript: x }]) }); }
-  }
-  s.mic = crearMic({ Reconocer, android, alEstado: (e, x) => { s.estado = e; s.aviso = x; }, alOir: () => {}, alMandar: (t) => s.mandado.push(t) });
-  s.ult = () => s.sesiones.at(-1);
+const respiro = async () => { for (let i = 0; i < 10; i++) await null; };
+const pasa = async (ms) => { mock.timers.tick(ms); await respiro(); };
+const armar = ({ wav = "voz", error, demora = false } = {}) => {
+  const s = { mandado: [], estado: "", aviso: "", abiertos: 0, veces: 0 };
+  s.mic = crearMic({
+    grabar: async (n) => {
+      s.veces++; s.nivel = n;
+      if (demora) await new Promise((ok) => { s.permitir = ok; });
+      if (error) throw Object.assign(new Error(), { name: error });
+      s.abiertos++;
+      return { terminar: async () => { s.abiertos--; return wav; }, cancelar: () => { s.abiertos--; } };
+    },
+    alEstado: (e, x) => { s.estado = e; s.aviso = x; }, alMandar: (w) => s.mandado.push(w),
+  });
+  s.suena = async (v, ms) => { for (let t = 0; t < ms; t += 100) { s.nivel(v); await pasa(100); } };
   return s;
 };
 
-// Mantener y soltar; el celular nunca da el texto final ni avisa que terminó. Y se puede volver a usar.
-let s = armar(true);
-s.mic.apretar(); s.ult().onstart(); assert.equal(s.estado, "escuchando");
-s.ult().oye("soy el primo"); pasa(1000); s.ult().oye("soy el primo del DJ"); s.mic.soltar(); pasa(2000);
-assert.deepEqual([s.mandado, s.estado], [["soy el primo del DJ"], "quieto"]);
-s.mic.apretar(); s.ult().onstart(); s.ult().oye("dale"); pasa(500); s.mic.soltar(); pasa(300); s.ult().onend();
-assert.deepEqual(s.mandado, ["soy el primo del DJ", "dale"]);
+// Mantener y soltar, diez veces seguidas: siempre manda y siempre suelta el micrófono.
+let s = armar();
+for (let i = 1; i <= 10; i++) {
+  s.mic.apretar(); await respiro(); assert.equal(s.estado, "escuchando");
+  await s.suena(0.1, 1000); s.mic.soltar(); assert.equal(s.estado, "cerrando"); await pasa(300);
+  assert.deepEqual([s.mandado.length, s.estado, s.abiertos], [i, "quieto", 0]);
+}
 
-// Android corta en una pausa mientras sigue apretado: junta las dos partes y no manda antes.
-s = armar(true);
-s.mic.apretar(); s.ult().onstart(); s.ult().oye("traje a mi abuela"); pasa(900); s.ult().onend(); pasa(100);
-assert.deepEqual([s.sesiones.length, s.mandado.length], [2, 0]);
-s.ult().onstart(); s.ult().oye("y a mi perro"); s.mic.soltar(); pasa(250); s.ult().onend();
-assert.deepEqual(s.mandado, ["traje a mi abuela y a mi perro"]);
+// Un toque: manda solo al callarse, también con música de fondo. Un segundo toque manda en el momento.
+for (const fondo of [0.001, 0.05]) {
+  s = armar(); s.mic.apretar(); await respiro(); await pasa(100); s.mic.soltar();
+  await s.suena(fondo, 500); await s.suena(0.2, 1500); await s.suena(fondo, 1200); assert.equal(s.mandado.length, 0);
+  await s.suena(fondo, 700); assert.equal(s.mandado.length, 1);
+}
+s = armar(); s.mic.apretar(); await respiro(); await pasa(100); s.mic.soltar(); await s.suena(0.2, 600); s.mic.apretar(); await pasa(300); s.mic.soltar();
+assert.deepEqual([s.mandado.length, s.estado], [1, "quieto"]);
 
-// Un toque corto: escucha y manda solo al callarse.
-s = armar(false);
-s.mic.apretar(); pasa(100); s.mic.soltar(); s.ult().onstart(); s.ult().oye("hola"); pasa(1000);
-s.ult().oye("hola", "me olvidé la cédula"); pasa(1700); assert.equal(s.mandado.length, 0);
-pasa(150); pasa(250); s.ult().onend(); assert.deepEqual(s.mandado, ["hola me olvidé la cédula"]);
+// Suelta mientras está el cartel del permiso: cuando lo acepta, escucha.
+s = armar({ demora: true }); s.mic.apretar(); await pasa(5000); assert.match(s.aviso, /Permitir/); s.mic.soltar();
+s.permitir(); await respiro(); assert.deepEqual([s.estado, s.aviso], ["escuchando", true]);
 
-// El navegador no deja arrancar porque el anterior no terminó: insiste.
-s = armar(true);
-s.fallaStart = 1; s.mic.apretar(); pasa(250); assert.equal(s.sesiones.length, 2);
-s.ult().onstart(); s.ult().oye("ahora sí"); pasa(300); s.mic.soltar(); pasa(2000); assert.deepEqual(s.mandado, ["ahora sí"]);
+// Se va al inicio, escuchando o con el cartel abierto: no manda nada y suelta el micrófono.
+s = armar(); s.mic.apretar(); await respiro(); s.mic.cancelar(); await pasa(30000); assert.deepEqual([s.mandado.length, s.abiertos], [0, 0]);
+s = armar({ demora: true }); s.mic.apretar(); s.mic.cancelar(); s.permitir(); await respiro(); assert.deepEqual([s.estado, s.abiertos], ["quieto", 0]);
 
-// Aparece el cartel de permiso y se pierde el dedo: sigue escuchando.
-s = armar(true);
-s.mic.apretar(); pasa(600); s.mic.interrumpir(); s.ult().onstart(); s.ult().oye("permiso"); pasa(2100); s.ult().onend();
-assert.deepEqual(s.mandado, ["permiso"]);
+// Lo que no tiene arreglo, se avisa, y se puede volver a intentar.
+s = armar({ error: "NotAllowedError" }); s.mic.apretar(); await respiro(); assert.match(s.aviso, /bloqueado/); s.mic.apretar(); assert.equal(s.veces, 2);
+s = armar({ wav: null }); s.mic.apretar(); await respiro(); await pasa(500); s.mic.soltar(); await pasa(300); assert.match(s.aviso, /No te escuché/); assert.equal(s.mandado.length, 0);
+s = armar(); s.mic.apretar(); await respiro(); await pasa(20000); await pasa(300); assert.equal(s.mandado.length, 1); // tope de tiempo
 
-// Tarda 12 segundos en aceptar el permiso con un toque: igual escucha y manda.
-s = armar(true);
-s.mic.apretar(); pasa(100); s.mic.soltar(); pasa(12000); s.ult().onstart(); assert.equal(s.estado, "escuchando");
-pasa(3000); s.ult().oye("al fin"); pasa(2100); s.ult().onend(); assert.deepEqual(s.mandado, ["al fin"]);
-
-// Lo que no tiene arreglo, se avisa.
-s = armar(true); s.mic.apretar(); pasa(4100); assert.deepEqual([s.estado, /Permitir/.test(s.aviso)], ["abriendo", true]);
-pasa(16000); assert.equal(s.estado, "quieto"); assert.match(s.aviso, /no arranca/);
-s = armar(true); s.mic.apretar(); s.ult().onerror({ error: "not-allowed" }); s.ult().onend(); assert.match(s.aviso, /bloqueado/);
-s = armar(true); s.mic.apretar(); s.ult().onstart(); pasa(800); s.mic.soltar(); pasa(2000);
-assert.match(s.aviso, /No te escuché/); assert.equal(s.mandado.length, 0);
-
-// Volver al inicio mientras escucha: no manda nada después.
-s = armar(true); s.mic.apretar(); const vieja = s.ult(); vieja.onstart(); vieja.oye("fantasma"); s.mic.cancelar(); vieja.onend(); pasa(5000);
-assert.equal(s.mandado.length, 0);
+// El WAV: silencio o demasiado corto no se manda.
+const tono = Float32Array.from({ length: 16000 }, (_, i) => Math.sin(i / 8) * 0.2);
+assert.equal(Buffer.from(aWav(tono), "base64").toString("latin1", 0, 4), "RIFF");
+assert.equal(Buffer.from(aWav(tono), "base64").length, 32044);
+assert.equal(aWav(new Float32Array(16000)), null); assert.equal(aWav(tono.subarray(0, 2000)), null);
 
 mock.timers.reset();
 console.log("micrófono: bien");
