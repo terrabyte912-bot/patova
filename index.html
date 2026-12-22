@@ -469,8 +469,9 @@ function hablar(texto) {
   const u = new SpeechSynthesisUtterance(texto);
   if (voz) u.voice = voz;
   u.lang = voz ? voz.lang.replace("_", "-") : "es-AR";
-  u.pitch = voz && hombre(voz) ? 0.8 : 0.5; // grave, de patovica
-  u.rate = 1.05;
+  const { tono = 1, ritmo = 1 } = partida?.quien || {};
+  u.pitch = (voz && hombre(voz) ? 0.8 : 0.5) * tono; // grave, de patovica
+  u.rate = 1.05 * ritmo;
   u.onstart = () => $("patovica").classList.add("habla");
   u.onend = u.onerror = () => $("patovica").classList.remove("habla");
   speechSynthesis.speak(u);
