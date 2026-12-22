@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, interactive-widget=resizes-content">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#04030f">
+<title>Patova: ¿te deja entrar?</title>
+<link rel="icon" href="caras/patova-neutro.webp">
+<style>
+  @font-face { font-family: "Segoe UI Black"; src: local("Segoe UI Black"), local("SegoeUI-Black"); font-weight: 900; }
+  :root {
+    --n: #160d0a; --rosa: #ff5ea8; --cian: #4de1ff; --oro: #ffd34d; --violeta: #6d3cff; --verde: #2fd47a; --rojo: #ff3b4e;
+    --tabla: #140b24; --tabla2: #22143a; --letra: "Segoe UI Black", "Arial Black", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100dvh; }
+  body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; }
+  input { -webkit-user-select: text; user-select: text; }
+  body { font-family: system-ui, sans-serif; color: #fff; background: #04030f url(fondo.svg) center bottom / cover no-repeat; display: flex; justify-content: center; overflow: hidden; }
+  main { width: 100%; max-width: 460px; height: 100%; position: relative; overflow: hidden; }
+  section { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 14px; }
+  .oculto { display: none !important; }
+  button { font: inherit; }
+
+  /* El cartel de neón, como el del ÁGORA. */
+  .cartel { position: relative; z-index: 3; align-self: center; background: #0d0718; border: 5px solid var(--n); border-radius: 26px; padding: 6px 30px 10px; box-shadow: 0 7px 0 var(--n), inset 0 0 0 3px #2a1a3e; text-align: center; transform: rotate(-3deg); }
+  .cartel h1 { margin: 0; font-family: var(--letra); font-weight: 900; font-size: 74px; line-height: 1; letter-spacing: 3px; color: #ffd6ea;
+    text-shadow: 0 0 4px #fff, 0 0 12px var(--rosa), 0 0 26px var(--rosa), 0 0 48px var(--rosa); animation: prende 2.6s steps(1) 1; }
+  .cartel p { margin: 0; font-family: var(--letra); font-weight: 900; font-size: 17px; letter-spacing: 2px; color: #d9f8ff; text-shadow: 0 0 6px var(--cian), 0 0 16px var(--cian); }
+  .tornillo { position: absolute; width: 9px; height: 9px; border-radius: 50%; background: #5b4a73; border: 2px solid var(--n); }
+  @keyframes prende { 0%, 12%, 20% { opacity: 1; } 8%, 16% { opacity: .25; } }
+
+  /* Botones gruesos */
+  .boton { font-family: var(--letra); font-weight: 900; font-size: 26px; letter-spacing: 1px; color: var(--n); background: var(--oro); border: 4px solid var(--n); border-radius: 18px; padding: 14px 0; width: 100%; box-shadow: 0 7px 0 var(--n); cursor: pointer; transition: transform .08s, box-shadow .08s; }
+  .boton:active { transform: translateY(6px); box-shadow: 0 1px 0 var(--n); }
+  .boton.rosa { background: var(--rosa); }
+  .boton.chico { font-size: 18px; padding: 11px 0; }
+  .redondo { width: 48px; height: 48px; flex: none; border-radius: 14px; border: 4px solid var(--n); background: var(--tabla); color: #fff; font-size: 22px; box-shadow: 0 4px 0 var(--n); cursor: pointer; }
+
+  /* Paneles: tablas oscuras con contorno grueso */
+  .panel { width: 100%; background: var(--tabla); border: 4px solid var(--n); border-radius: 22px; box-shadow: 0 7px 0 var(--n), inset 0 0 0 2px #2e1d4a; padding: 12px; }
+  .titulito { font-family: var(--letra); font-weight: 900; font-size: 13px; letter-spacing: 1.5px; color: var(--cian); margin: 0 0 8px; text-transform: uppercase; text-align: center; }
+
+  /* Inicio */
+  #inicio { padding-top: 22px; }
+  #inicio .patova { position: absolute; left: 50%; bottom: 120px; height: 66%; transform: translateX(-50%); z-index: 1; filter: drop-shadow(0 10px 0 rgba(0,0,0,.35)); animation: respira 3.2s ease-in-out infinite; transform-origin: 50% 100%; }
+  @keyframes respira { 50% { transform: translateX(-50%) scale(1.012, 1.008); } }
+  #inicio .patova.entero { height: min(calc(50% * var(--tam, 1)), 56%); bottom: 200px; }
+  #patovica.entero { height: calc(58% * var(--tam, 1)); bottom: 3%; }
+  .icono { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; display: block; margin: auto; }
+  .ico .icono { width: 19px; height: 19px; color: var(--n); }
+  .flecha .icono { width: 16px; height: 16px; }
+  #sonido .tachado, #sonido.mudo .ondas { display: none; }
+  #sonido.mudo .tachado { display: inline; }
+  .mic .icono { width: 28px; height: 28px; color: var(--n); }
+  .enviar .icono { color: var(--n); }
+  .selector { display: flex; align-items: center; gap: 8px; }
+  .selector .redondo { color: #fff; }
+  .nombre-patova { flex: 1; min-width: 0; text-align: center; }
+  .nombre-patova b { display: flex; justify-content: center; align-items: center; gap: 6px; font-family: var(--letra); font-weight: 900; font-size: 22px; color: #fff; }
+  .nombre-patova b .icono { width: 18px; height: 18px; margin: 0; color: var(--verde); stroke-width: 3.4; }
+  .nombre-patova > span { display: block; font-size: 13px; color: #b9a9e0; }
+  .nivel { display: flex; justify-content: center; align-items: center; gap: 5px; margin-top: 6px; font-size: 11px; color: #8f80b8; font-family: var(--letra); font-weight: 900; letter-spacing: 1px; }
+  .nivel i { width: 16px; height: 8px; border-radius: 4px; background: #2e1d4a; border: 2px solid var(--n); }
+  .nivel i.on { background: var(--oro); }
+  .nivel i.on.dura { background: var(--rojo); }
+  .pie { margin-top: auto; position: relative; z-index: 3; display: flex; flex-direction: column; gap: 14px; }
+  .look { padding: 6px; }
+  .seccion + .seccion { border-top: 2px solid #2e1d4a; }
+  .cabeza { width: 100%; display: flex; align-items: center; gap: 10px; background: none; border: 0; color: #fff; padding: 10px 8px; cursor: pointer; text-align: left; }
+  .cabeza .ico { width: 34px; height: 34px; flex: none; border-radius: 10px; border: 3px solid var(--n); display: grid; place-items: center; font-size: 17px; }
+  .cabeza .nombre { font-family: var(--letra); font-weight: 900; font-size: 15px; }
+  .cabeza .resumen { flex: 1; min-width: 0; font-size: 13px; color: #b9a9e0; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cabeza .flecha { color: var(--cian); transition: transform .2s; }
+  .seccion.abierta .flecha { transform: rotate(180deg); }
+  .cuerpo { display: none; flex-wrap: wrap; gap: 8px; padding: 2px 8px 12px; }
+  .seccion.abierta .cuerpo { display: flex; }
+  .nota { width: 100%; font-size: 12px; color: #8f80b8; margin: 0 0 2px; }
+  .chip { font-family: var(--letra); font-weight: 900; font-size: 13px; background: var(--tabla2); color: #fff; border: 3px solid var(--n); border-radius: 999px; padding: 7px 13px; cursor: pointer; box-shadow: 0 3px 0 var(--n); }
+  .chip.on { background: var(--rosa); color: var(--n); }
+  .ropa .chip.on { background: var(--oro); }
+  .accesorios .chip.on { background: var(--cian); }
+  .dificultad { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px 2px; font-size: 13px; color: #b9a9e0; }
+  .dificultad b { font-family: var(--letra); font-weight: 900; letter-spacing: 1px; }
+  .link { background: none; border: 0; color: #b9a9e0; font-size: 13px; text-decoration: underline; cursor: pointer; align-self: center; padding: 0; }
+
+  /* Juego */
+  .arriba { display: flex; gap: 10px; align-items: flex-start; position: relative; z-index: 3; }
+  .situacion { flex: 1; background: var(--tabla); border: 4px solid var(--n); border-radius: 16px; padding: 7px 12px 9px; box-shadow: 0 5px 0 var(--n); }
+  .situacion small { display: block; font-family: var(--letra); font-weight: 900; font-size: 11px; letter-spacing: 1.5px; color: var(--cian); text-transform: uppercase; }
+  .situacion span { font-family: var(--letra); font-weight: 900; font-size: 15px; color: #fff; }
+  .escena { position: absolute; inset: 0; overflow: hidden; z-index: 1; pointer-events: none; }
+  #patovica { position: absolute; left: 50%; bottom: -15%; height: 90%; transform: translateX(-50%); transition: transform .2s; }
+  #patovica.salta { transform: translateX(-50%) scale(1.03); }
+  #patovica.habla { animation: habla .22s ease-in-out infinite alternate; }
+  @keyframes habla { from { transform: translateX(-50%) scale(1, 1); } to { transform: translateX(-50%) scale(1.012, 1.02) translateY(-4px); } }
+  .globo { position: relative; z-index: 3; align-self: center; margin-top: 16px; max-width: 92%; font-family: var(--letra); font-weight: 900; font-size: 20px; line-height: 1.2; color: var(--n); background: #fff; border: 4px solid var(--n); border-radius: 22px; padding: 12px 16px; box-shadow: 0 6px 0 var(--n); }
+  .globo::after { content: ""; position: absolute; bottom: -22px; left: 46%; border: 12px solid transparent; border-top: 14px solid var(--n); }
+  .globo.pensando { color: #8f80b8; }
+  .abajo { margin-top: auto; position: relative; z-index: 3; padding: 10px; }
+  .yo { color: #cbbcff; font-size: 14px; text-align: center; min-height: 18px; margin: 0 0 8px; }
+  .hablar { display: flex; gap: 8px; align-items: center; margin: 0; }
+  .hablar input { flex: 1; min-width: 0; font-size: 16px; padding: 13px 16px; border-radius: 999px; border: 3px solid var(--n); background: #fff; color: var(--n); outline: none; }
+  .mic { width: 62px; height: 62px; flex: none; border-radius: 50%; border: 4px solid var(--n); background: var(--oro); font-size: 26px; box-shadow: 0 5px 0 var(--n); cursor: pointer; touch-action: none; }
+  .mic.escuchando { background: var(--rojo); transform: scale(1.08); }
+  .enviar { width: 50px; height: 50px; flex: none; border-radius: 50%; border: 3px solid var(--n); background: var(--rosa); color: var(--n); font-family: var(--letra); font-weight: 900; font-size: 20px; cursor: pointer; box-shadow: 0 3px 0 var(--n); }
+
+  /* Menú de pausa */
+  .velo { position: absolute; inset: 0; z-index: 10; background: rgba(4,3,15,.72); display: flex; align-items: center; justify-content: center; padding: 24px; }
+  .velo .panel { max-width: 320px; display: flex; flex-direction: column; gap: 14px; padding: 18px; }
+  .velo h2 { margin: 0; text-align: center; font-family: var(--letra); font-weight: 900; font-size: 26px; color: #ffd6ea; text-shadow: 0 0 10px var(--rosa); }
+
+  /* Final */
+  #final { align-items: center; justify-content: flex-end; gap: 12px; padding-bottom: 22px; background: linear-gradient(transparent 15%, rgba(4,3,15,.9) 55%); }
+  #caraFinal { width: 78%; max-height: 36vh; object-fit: contain; }
+  .resultado { margin: 0; padding: 4px 26px 8px; background: #0d0718; border: 5px solid var(--n); border-radius: 22px; box-shadow: 0 7px 0 var(--n); transform: rotate(-3deg); font-family: var(--letra); font-weight: 900; font-size: 46px; }
+  .entro { color: #d8ffe9; text-shadow: 0 0 6px #fff, 0 0 16px var(--verde), 0 0 32px var(--verde); }
+  .reboto { color: #ffd9dd; text-shadow: 0 0 6px #fff, 0 0 16px var(--rojo), 0 0 32px var(--rojo); }
+  .mania { text-align: center; font-size: 15px; margin: 4px 0 0; }
+  .mania b { color: var(--oro); }
+  .fila { display: flex; gap: 8px; justify-content: center; }
+  .aviso { color: var(--rosa); font-size: 13px; min-height: 16px; margin: 8px 0 0; text-align: center; }
+
+  /* El globo va abajo, sobre el cuerpo: así nunca le tapa la cara. */
+  .globo { margin-top: auto; margin-bottom: 16px; font-size: 18px; }
+  .globo::after { bottom: auto; top: -26px; border-top-color: transparent; border-bottom: 14px solid var(--n); }
+  .abajo { margin-top: 0; }
+  /* Lo nuevo de la web: frases que quedan, modo previa y clave */
+  .quedan { display: flex; gap: 4px; align-items: center; margin-top: 6px; font-size: 11px; color: #b9a9e0; }
+  .quedan i { width: 12px; height: 12px; border-radius: 50%; background: #2e1d4a; border: 2px solid var(--n); }
+  .quedan i.on { background: var(--oro); }
+  .quedan.ultima i.on { background: var(--rojo); }
+  .quedan b { margin-left: 4px; font-weight: 700; }
+  .links { display: flex; justify-content: center; gap: 18px; flex-wrap: wrap; }
+  .nombres { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; min-height: 38px; margin-bottom: 10px; }
+  .sumar { display: flex; gap: 8px; margin: 0; }
+  .campo { flex: 1; width: 100%; min-width: 0; font-size: 16px; padding: 12px 16px; border-radius: 999px; border: 3px solid var(--n); background: #fff; color: var(--n); outline: none; }
+  .texto { font-size: 14px; line-height: 1.4; color: #d9cffa; margin: 0; text-align: center; }
+  .texto a { color: var(--cian); }
+  .boton:disabled { opacity: .45; }
+  #turno, #podio { justify-content: center; align-items: center; gap: 16px; background: rgba(4,3,15,.78); }
+  .grande { margin: 0; font-family: var(--letra); font-weight: 900; font-size: 52px; line-height: 1; text-align: center; color: #ffd6ea; text-shadow: 0 0 12px var(--rosa), 0 0 30px var(--rosa); overflow-wrap: anywhere; }
+  .fila-podio { display: flex; align-items: center; gap: 10px; padding: 9px 6px; }
+  .fila-podio + .fila-podio { border-top: 2px solid #2e1d4a; }
+  .fila-podio em { font: 900 22px var(--letra); width: 30px; color: var(--oro); }
+  .fila-podio b { flex: 1; min-width: 0; font: 900 18px var(--letra); overflow-wrap: anywhere; }
+  .fila-podio span { font-size: 13px; color: var(--verde); text-align: right; }
+  .fila-podio.afuera span { color: #ff8b97; }
+</style>
+</head>
+<body>
+<main>
+
+  <section id="inicio">
+    <div class="cartel">
+      <span class="tornillo" style="top:8px;left:10px"></span><span class="tornillo" style="top:8px;right:10px"></span>
+      <h1>PATOVA</h1>
+      <p>¿TE DEJA ENTRAR?</p>
+    </div>
+    <img class="patova" id="pFoto" src="caras/patova-neutro.webp" alt="">
+    <div class="pie" id="pasoPatova">
+      <div class="panel selector">
+        <button class="redondo" id="pAntes" aria-label="Patovica anterior"><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <div class="nombre-patova"><b><span id="pNombre">El Patova</span><span id="pGanado" class="oculto" title="Ya le ganaste"><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span></b><span id="pApodo">El de siempre</span><div class="nivel" id="pNivel"></div></div>
+        <button class="redondo" id="pDespues" aria-label="Patovica siguiente"><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      </div>
+      <button class="boton" id="previa">CON AMIGOS</button>
+      <button class="boton chico rosa" id="elegir">JUGAR SOLO</button>
+      <div class="links"><button class="link" id="mandar">Guardar las charlas</button><button class="link" id="cambiarClave">Cambiar la clave</button></div>
+    </div>
+    <div class="pie oculto" id="pasoLook">
+      <div class="panel look" id="look">
+        <div class="seccion ropa" data-tipo="uno">
+          <button class="cabeza"><span class="ico" style="background:var(--oro)"><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3L3 6l2 5 3-1v11h8V10l3 1 2-5-5-3c-1 2-2.4 3-4 3S9 5 8 3z"/></svg></span><span class="nombre">Ropa</span><span class="resumen"></span><span class="flecha"><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></span></button>
+          <div class="cuerpo">
+            <button class="chip on" data-v="ropa normal, nada raro">Normal</button>
+            <button class="chip" data-v="vestido deportivo, con championes y gorrito" data-d="2">Deportivo</button>
+            <button class="chip" data-v="con chancletas y bermuda" data-d="2">Chancletas</button>
+            <button class="chip" data-v="de traje impecable, demasiado elegante para este boliche" data-d="1">De traje</button>
+            <button class="chip" data-v="disfrazado de superhéroe" data-d="2">Disfrazado</button>
+            <button class="chip" data-v="en pijama y pantuflas" data-d="3">Pijama</button>
+          </div>
+        </div>
+        <div class="seccion efectos" data-tipo="varios">
+          <button class="cabeza"><span class="ico" style="background:var(--rosa)"><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 6 4 9 10 10-6 1-9 4-10 10-1-6-4-9-10-10 6-1 9-4 10-10z"/></svg></span><span class="nombre">Efectos</span><span class="resumen"></span><span class="flecha"><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></span></button>
+          <div class="cuerpo">
+            <p class="nota">Elegí los que quieras, o ninguno.</p>
+            <button class="chip" data-v="oliendo mucho a alcohol" data-d="1.5">Olor a alcohol</button>
+            <button class="chip" data-v="con los ojos rojos" data-d="1">Ojos rojos</button>
+            <button class="chip" data-v="todo transpirado" data-d="1">Transpirado</button>
+            <button class="chip" data-v="con demasiado perfume" data-d="0.5">Mucho perfume</button>
+            <button class="chip" data-v="con hipo" data-d="1">Hipo</button>
+            <button class="chip" data-v="comiendo un chivito" data-d="1">Comiendo un chivito</button>
+          </div>
+        </div>
+        <div class="seccion accesorios" data-tipo="varios">
+          <button class="cabeza"><span class="ico" style="background:var(--cian)"><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="15" r="6"/><path d="M9 6l3-4 3 4-3 3z"/></svg></span><span class="nombre">Accesorios</span><span class="resumen"></span><span class="flecha"><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></span></button>
+          <div class="cuerpo">
+            <p class="nota">Elegí los que quieras, o ninguno.</p>
+            <button class="chip" data-v="caravanas" data-d="0.5">Caravanas</button>
+            <button class="chip" data-v="el pelo platinado" data-d="0.5">Pelo platinado</button>
+            <button class="chip" data-v="lentes de sol de noche" data-d="1">Lentes de sol</button>
+            <button class="chip" data-v="una cadena de oro gigante" data-d="0.5">Cadena de oro</button>
+            <button class="chip" data-v="riñonera" data-d="0.5">Riñonera</button>
+            <button class="chip" data-v="gorro de lana" data-d="0.5">Gorro de lana</button>
+          </div>
+        </div>
+        <div class="dificultad"><span>Dificultad</span><b id="dificultad">FÁCIL</b></div>
+      </div>
+      <button class="boton" id="empezar">EMPEZAR</button>
+      <button class="link" id="cambiar">Cambiar de patovica</button>
+    </div>
+    <div class="pie oculto" id="pasoPrevia">
+      <div class="panel">
+        <p class="titulito">¿Quiénes van al boliche?</p>
+        <div class="nombres" id="nombres"></div>
+        <form class="sumar" id="sumar"><input class="campo" id="nombre" maxlength="14" autocomplete="off" placeholder="Nombre"><button class="chip on" type="submit">Agregar</button></form>
+        <p class="texto" style="margin-top:12px">Se pasan el celular y todos prueban con el mismo patovica, que se acuerda de los anteriores. Gana el que entra en menos frases.</p>
+      </div>
+      <button class="boton" id="arrancar">ARRANCAR</button>
+      <button class="link" id="volverPatova">Cambiar de patovica</button>
+    </div>
+  </section>
+
+  <section id="juego" class="oculto">
+    <div class="escena"><img id="patovica" src="caras/patova-neutro.webp" alt="El patovica"></div>
+    <div class="arriba">
+      <div class="situacion"><small id="quienVa">Tu situación</small><span id="situacion"></span><div class="quedan" id="quedan"></div></div>
+      <button class="redondo" id="sonido" aria-label="Voz del patovica"><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="ondas" d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/><path class="tachado" d="M17 9l5 6M22 9l-5 6"/></svg></button>
+      <button class="redondo" id="pausa" aria-label="Menú"><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </div>
+    <div class="globo" id="globo">...</div>
+    <div class="abajo panel">
+      <p class="yo" id="yo"></p>
+      <form class="hablar" id="form">
+        <input id="texto" autocomplete="off" placeholder="Convencelo…">
+        <button type="submit" class="enviar" id="enviar" aria-label="Decir"><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M12 6l6 6-6 6"/></svg></button>
+        <button type="button" class="mic" id="mic" aria-label="Mantené para hablar"><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+      </form>
+      <button class="boton chico oculto" id="cerrar"></button>
+    </div>
+    <div class="velo oculto" id="menu">
+      <div class="panel">
+        <h2>Pausa</h2>
+        <button class="boton chico" id="seguir">SEGUIR</button>
+        <button class="boton chico rosa" id="rendirse">VOLVER AL INICIO</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="final" class="oculto">
+    <img id="caraFinal" alt="">
+    <h2 class="resultado" id="resultado"></h2>
+    <p class="mania" id="mania"></p>
+    <button class="boton" id="otra"></button>
+    <button class="link" id="otroPatova">Cambiar de patovica</button>
+  </section>
+
+  <section id="turno" class="oculto">
+    <p class="titulito" style="font-size:16px">Pasale el celular a</p>
+    <h2 class="grande" id="turnoNombre"></h2>
+    <div class="panel"><p class="titulito">Tu situación</p><p class="texto" style="font-size:18px" id="turnoSituacion"></p></div>
+    <button class="boton" id="puerta">ESTOY EN LA PUERTA</button>
+  </section>
+
+  <section id="podio" class="oculto">
+    <h2 class="grande" id="ganador"></h2>
+    <div class="panel" id="tabla"></div>
+    <p class="mania" id="maniaPodio"></p>
+    <button class="boton" id="otraRonda">OTRA RONDA</button>
+    <button class="link" id="salirPodio">Cambiar de patovica</button>
+  </section>
+
+  <div class="velo oculto" id="clave">
+    <form class="panel" id="formClave">
+      <h2>La clave</h2>
+      <p class="texto">El patovica piensa con Gemini, y cada uno usa su clave gratis. Creala en <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>, copiala y pegala acá. Queda guardada solo en este celular.</p>
+      <input class="campo" id="campoClave" type="password" autocomplete="off" placeholder="Pegá tu clave">
+      <p class="aviso" id="avisoClave" style="margin:0"></p>
+      <button class="boton chico" type="submit">GUARDAR</button>
+      <button class="link" type="button" id="cerrarClave">Ahora no</button>
+    </form>
+  </div>
+
+</main>
+<script type="module">
+import { FRASES, ErrorClave, azar, situaciones, crearIA, probarClave, crearPartida, saludar, decir as hablarle, ordenar } from "./juego.mjs";
+import { personajes as todos } from "./personajes.mjs";
+import listos from "./listos.mjs";
+
+const $ = (id) => document.getElementById(id);
+const leer = (k, si) => { try { return JSON.parse(localStorage.getItem(k)) ?? si; } catch { return si; } };
+const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const CARAS = ["neutro", "sospecha", "sonrisa", "risa", "enojado", "pasa"];
+const personajes = todos.filter((p) => listos.includes(p.id));
+const foto = (id, c) => `caras/${id}-${CARAS.includes(c) ? c : "neutro"}.webp`;
+const ganados = new Set(leer("patova-ganados", []));
+let elegido = 0, partida = null, ocupado = false, ronda = null;
+
+const PANTALLAS = ["inicio", "juego", "final", "turno", "podio"], PASOS = ["pasoPatova", "pasoLook", "pasoPrevia"];
+const mostrar = (id) => PANTALLAS.forEach((s) => $(s).classList.toggle("oculto", s !== id));
+const paso = (id) => PASOS.forEach((s) => $(s).classList.toggle("oculto", s !== id));
+function inicio() { callar(); partida = ronda = null; $("menu").classList.add("oculto"); paso("pasoPatova"); mostrarPatova(); mostrar("inicio"); }
+
+// La clave de Gemini: la pega cada uno y queda solo en su celular.
+let despues = null;
+function pedirClave(aviso = "", alGuardar = null) {
+  despues = alGuardar;
+  $("campoClave").value = ""; $("avisoClave").textContent = aviso;
+  $("clave").classList.remove("oculto");
+}
+const conClave = (hacer) => (leer("patova-clave", "") ? hacer() : pedirClave("", hacer));
+$("cambiarClave").onclick = () => pedirClave();
+$("cerrarClave").onclick = () => $("clave").classList.add("oculto");
+$("formClave").onsubmit = async (e) => {
+  e.preventDefault();
+  const clave = $("campoClave").value.trim();
+  if (!/^[\w.-]{20,}$/.test(clave)) { $("avisoClave").textContent = "Eso no parece una clave. Copiala entera."; return; }
+  $("avisoClave").textContent = "Probándola…";
+  try { await probarClave(clave); } catch (err) {
+    $("avisoClave").textContent = err instanceof ErrorClave ? err.message : "No hay internet para probarla.";
+    return;
+  }
+  guardar("patova-clave", clave);
+  $("clave").classList.add("oculto");
+  despues?.();
+};
+const preguntar = (system, mensajes) => crearIA(leer("patova-clave", ""))(system, mensajes);
+
+// Elegir patovica
+function mostrarPatova() {
+  const p = personajes[elegido];
+  $("pNombre").textContent = p.nombre;
+  $("pGanado").classList.toggle("oculto", !ganados.has(p.id));
+  $("pApodo").textContent = p.apodo;
+  const nivel = Math.max(1, Math.min(5, Math.round((p.meta - p.inicio - 40) / 5)));
+  $("pNivel").innerHTML = "DIFICULTAD " + Array.from({ length: 5 }, (_, i) => `<i class="${i < nivel ? "on" : ""}${nivel >= 4 ? " dura" : ""}"></i>`).join("");
+  $("pFoto").src = foto(p.id, "neutro");
+  for (const f of [$("pFoto"), $("patovica")]) f.classList.toggle("entero", p.id !== "patova");
+  document.documentElement.style.setProperty("--tam", p.tamano || 1);
+}
+const mover = (n) => { elegido = (elegido + n + personajes.length) % personajes.length; mostrarPatova(); };
+$("pAntes").onclick = () => mover(-1);
+$("pDespues").onclick = () => mover(1);
+$("elegir").onclick = () => paso("pasoLook");
+$("cambiar").onclick = $("volverPatova").onclick = () => paso("pasoPatova");
+
+// El look: la ropa es una sola; efectos y accesorios, varios o ninguno.
+const secciones = [...document.querySelectorAll(".seccion")];
+function resumir() {
+  let dif = 0;
+  for (const s of secciones) {
+    const on = [...s.querySelectorAll(".chip.on")];
+    s.querySelector(".resumen").textContent = on.length ? on.map((c) => c.textContent).join(", ") : "Ninguno";
+    dif += on.reduce((t, c) => t + Number(c.dataset.d || 0), 0);
+  }
+  const [txt, color] = dif === 0 ? ["FÁCIL", "var(--verde)"] : dif <= 2 ? ["NORMAL", "var(--cian)"] : dif <= 4 ? ["DIFÍCIL", "var(--oro)"] : ["IMPOSIBLE", "var(--rojo)"];
+  $("dificultad").textContent = txt;
+  $("dificultad").style.color = color;
+}
+for (const s of secciones) {
+  s.querySelector(".cabeza").onclick = () => {
+    const abrir = !s.classList.contains("abierta");
+    secciones.forEach((x) => x.classList.remove("abierta"));
+    s.classList.toggle("abierta", abrir);
+  };
+  s.querySelector(".cuerpo").onclick = (e) => {
+    const chip = e.target.closest(".chip");
+    if (!chip) return;
+    if (s.dataset.tipo === "uno") s.querySelectorAll(".chip").forEach((c) => c.classList.toggle("on", c === chip));
+    else chip.classList.toggle("on");
+    resumir();
+  };
+}
+resumir();
+function lookElegido() {
+  const de = (clase) => [...document.querySelectorAll(`.${clase} .chip.on`)].map((c) => c.dataset.v);
+  const partes = [de("ropa")[0] || "ropa normal, nada raro"], ef = de("efectos"), ac = de("accesorios");
+  if (ef.length) partes.push(ef.join(", "));
+  if (ac.length) partes.push("con " + ac.join(", "));
+  return partes.join("; ");
+}
+
+// Modo previa: los nombres quedan guardados para la próxima.
+let nombres = leer("patova-nombres", []);
+function pintarNombres() {
+  $("nombres").replaceChildren(...nombres.map((n, i) => {
+    const b = Object.assign(document.createElement("button"), { className: "chip", type: "button", textContent: n + "  ×" });
+    b.setAttribute("aria-label", "Sacar a " + n);
+    b.onclick = () => { nombres.splice(i, 1); pintarNombres(); };
+    return b;
+  }));
+  guardar("patova-nombres", nombres);
+  $("arrancar").disabled = nombres.length < 2;
+  $("arrancar").textContent = nombres.length < 2 ? "SUMÁ AL MENOS 2" : "ARRANCAR";
+}
+$("previa").onclick = () => { pintarNombres(); paso("pasoPrevia"); };
+$("sumar").onsubmit = (e) => {
+  e.preventDefault();
+  const n = $("nombre").value.trim();
+  if (n && nombres.length < 10 && !nombres.some((x) => x.toLowerCase() === n.toLowerCase())) nombres.push(n);
+  $("nombre").value = "";
+  pintarNombres();
+};
+const mezclar = (l) => l.map((x) => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+const ropas = [...document.querySelectorAll(".ropa .chip")].map((c) => ({ ia: c.dataset.v, vos: c.textContent.toLowerCase() }));
+function nuevaRonda() {
+  const quien = personajes[elegido];
+  ronda = { quien, mania: azar(quien.manias), jugadores: mezclar(nombres), situaciones: mezclar(situaciones), ropas: mezclar(ropas), res: [] };
+  turno();
+}
+$("arrancar").onclick = $("otraRonda").onclick = () => conClave(nuevaRonda);
+function turno() {
+  const i = ronda.res.length;
+  $("turnoNombre").textContent = ronda.jugadores[i];
+  $("turnoSituacion").textContent = `${ronda.situaciones[i % situaciones.length].vos} Look: ${ronda.ropas[i % ropas.length].vos}.`;
+  mostrar("turno");
+}
+$("puerta").onclick = () => {
+  const i = ronda.res.length;
+  jugar({ quien: ronda.quien, mania: ronda.mania, nombre: ronda.jugadores[i], situacion: ronda.situaciones[i % situaciones.length], look: ronda.ropas[i % ropas.length].ia, antes: ronda.res });
+};
+const frases = (n) => (n === 1 ? "1 frase" : n + " frases");
+function podio() {
+  const orden = ordenar(ronda.res);
+  $("ganador").textContent = orden[0].entro ? `¡GANÓ ${orden[0].nombre.toUpperCase()}!` : "NO ENTRÓ NADIE";
+  $("tabla").replaceChildren(...orden.map((r, i) => {
+    const f = Object.assign(document.createElement("div"), { className: "fila-podio" + (r.entro ? "" : " afuera") });
+    for (const [t, x] of [["em", i + 1], ["b", r.nombre], ["span", r.entro ? "Entró en " + frases(r.frases) : "Quedó en la vereda"]]) f.append(Object.assign(document.createElement(t), { textContent: x }));
+    return f;
+  }));
+  pintarMania($("maniaPodio"), ronda.mania);
+  mostrar("podio");
+}
+$("salirPodio").onclick = $("otroPatova").onclick = $("rendirse").onclick = () => inicio();
+function pintarMania(donde, mania) { donde.replaceChildren("Su manía de esta noche: ", Object.assign(document.createElement("b"), { textContent: mania })); }
+
+// La voz del patovica: la del navegador, la más parecida a un rioplatense que haya.
+let voz = null, conVoz = leer("patova-voz", true);
+const hombre = (v) => /tomas|tomás|mateo|raul|raúl|jorge|pablo|alvaro|álvaro|gonzalo|diego|gerardo|emilio|lorenzo|federico|carlos|andres|andrés|\bmale\b|hombre/i.test(v.name);
+const hayVoz = "speechSynthesis" in window;
+function elegirVoz() {
+  const orden = ["es-uy", "es-ar", "es-419", "es-us", "es-mx", "es-es"];
+  const lengua = (v) => v.lang.toLowerCase().replace("_", "-"); // Android las escribe con guion bajo
+  const puntos = (v) => { const i = orden.indexOf(lengua(v)); return (hombre(v) ? 100 : 0) + (/natural|online/i.test(v.name) ? 20 : 0) + (i < 0 ? 0 : 10 - i); };
+  voz = speechSynthesis.getVoices().filter((v) => lengua(v).startsWith("es")).sort((a, b) => puntos(b) - puntos(a))[0] || null;
+}
+if (hayVoz) { elegirVoz(); speechSynthesis.onvoiceschanged = elegirVoz; }
+const pintarSonido = () => $("sonido").classList.toggle("mudo", !conVoz);
+pintarSonido();
+$("sonido").onclick = () => { conVoz = !conVoz; guardar("patova-voz", conVoz); if (!conVoz) callar(); pintarSonido(); };
+function callar() { if (hayVoz) speechSynthesis.cancel(); $("patovica").classList.remove("habla"); }
+function hablar(texto) {
+  callar();
+  if (!conVoz || !hayVoz || !texto) return;
+  const u = new SpeechSynthesisUtterance(texto);
+  if (voz) u.voice = voz;
+  u.lang = voz ? voz.lang.replace("_", "-") : "es-AR";
+  u.pitch = voz && hombre(voz) ? 0.8 : 0.5; // grave, de patovica
+  u.rate = 1.05;
+  u.onstart = () => $("patovica").classList.add("habla");
+  u.onend = u.onerror = () => $("patovica").classList.remove("habla");
+  speechSynthesis.speak(u);
+}
+
+// La partida
+function cara(nombre) {
+  const img = $("patovica");
+  img.src = foto(partida.quien.id, nombre);
+  img.classList.add("salta");
+  setTimeout(() => img.classList.remove("salta"), 200);
+}
+function pintarQuedan() {
+  const n = FRASES - partida.turnos;
+  $("quedan").innerHTML = Array.from({ length: FRASES }, (_, i) => `<i class="${i < n ? "on" : ""}"></i>`).join("") + `<b>${n === 1 ? "¡última!" : "te quedan " + n}</b>`;
+  $("quedan").classList.toggle("ultima", n <= 2);
+}
+function pensar(si) {
+  ocupado = si;
+  $("globo").classList.toggle("pensando", si);
+  if (si) $("globo").textContent = "…";
+}
+function contesta(r) { $("globo").textContent = r.dice; cara(r.cara); hablar(r.dice); }
+
+async function jugar(datos) {
+  const p = partida = crearPartida(datos);
+  for (const c of CARAS) new Image().src = foto(p.quien.id, c);
+  $("quienVa").textContent = p.nombre || "Tu situación";
+  $("situacion").textContent = p.situacion.vos;
+  $("yo").textContent = $("texto").value = "";
+  $("menu").classList.add("oculto");
+  $("form").classList.remove("oculto");
+  $("cerrar").classList.add("oculto");
+  cara("neutro");
+  pintarQuedan();
+  mostrar("juego");
+  pensar(true);
+  let r;
+  try { r = await saludar(p, preguntar); } catch (e) {
+    if (partida === p && e instanceof ErrorClave) pedirClave(e.message);
+    r = { dice: "¿Y vos? ¿Adónde vas?", cara: "sospecha" };
+  }
+  if (partida !== p) return; // se fue al inicio mientras tanto
+  pensar(false);
+  contesta(r);
+}
+$("empezar").onclick = () => conClave(() => { const quien = personajes[elegido]; ronda = null; jugar({ quien, mania: azar(quien.manias), situacion: azar(situaciones), look: lookElegido() }); });
+$("pausa").onclick = () => { callar(); $("menu").classList.remove("oculto"); };
+$("seguir").onclick = () => $("menu").classList.add("oculto");
+
+async function decir(texto) {
+  texto = texto.trim();
+  if (!texto || ocupado || !partida || partida.final) return;
+  const p = partida;
+  callar();
+  $("yo").textContent = (p.nombre || "Vos") + ": " + texto;
+  pensar(true);
+  try {
+    const r = await hablarle(p, texto, preguntar);
+    if (partida !== p) return;
+    pensar(false);
+    contesta(r);
+    pintarQuedan();
+    if (r.final) terminar(p);
+  } catch (e) {
+    if (partida !== p) return;
+    pensar(false);
+    if (e instanceof ErrorClave) pedirClave(e.message);
+    $("globo").textContent = e instanceof ErrorClave || /cupo|trabó/.test(e.message) ? e.message : "Se cortó internet. Mandala de nuevo.";
+    $("texto").value = texto; // para mandarla de nuevo sin reescribirla
+    $("enviar").classList.remove("oculto");
+    $("yo").textContent = "";
+  }
+}
+$("form").onsubmit = (e) => {
+  e.preventDefault();
+  if (ocupado) return;
+  const t = $("texto").value;
+  $("texto").value = "";
+  $("texto").blur();
+  if (Reconocer) $("enviar").classList.add("oculto");
+  decir(t);
+};
+
+// Terminó la charla: se guarda y se espera el toque, así todos leen (y escuchan) la última frase.
+function terminar(p) {
+  const entro = p.final === "entra";
+  guardar("patova-charlas", [...leer("patova-charlas", []), {
+    fecha: new Date().toISOString(), personaje: p.quien.id, jugador: p.nombre, situacion: p.situacion.ia, look: p.look, mania: p.mania, final: p.final, confianza: p.confianza,
+    charla: p.mensajes.slice(1).map((m) => (m.role === "user" ? "J: " + m.content.split("\n\n[Nota del juego")[0] : "P: " + JSON.parse(m.content).dice)),
+  }].slice(-200));
+  if (entro) { ganados.add(p.quien.id); guardar("patova-ganados", [...ganados]); }
+  if (ronda) ronda.res.push({ nombre: p.nombre, situacion: p.situacion, entro, frases: p.turnos, dichos: p.dichos, confianza: p.confianza });
+  $("form").classList.add("oculto");
+  $("cerrar").textContent = entro ? "ENTRAR" : "BUENO, ME VOY";
+  $("cerrar").classList.toggle("rosa", !entro);
+  $("cerrar").classList.remove("oculto");
+}
+$("cerrar").onclick = () => {
+  callar();
+  const p = partida, entro = p.final === "entra";
+  $("caraFinal").src = foto(p.quien.id, entro ? "pasa" : "enojado");
+  $("resultado").textContent = entro ? "¡ENTRASTE!" : "TE REBOTÓ";
+  $("resultado").className = "resultado " + (entro ? "entro" : "reboto");
+  const faltan = ronda && ronda.res.length < ronda.jugadores.length;
+  // En la previa la manía se dice recién al final de la ronda, para no regalársela al que sigue.
+  if (ronda) $("mania").textContent = entro ? `${p.nombre} entró en ${frases(p.turnos)}.` : `${p.nombre} se queda en la vereda.`;
+  else pintarMania($("mania"), p.mania);
+  $("otra").textContent = !ronda ? "OTRA VEZ" : faltan ? "SIGUIENTE" : "VER QUIÉN GANÓ";
+  $("otra").onclick = !ronda ? $("empezar").onclick : faltan ? turno : podio;
+  $("otroPatova").classList.toggle("oculto", !!ronda);
+  mostrar("final");
+};
+
+// Las charlas quedan en este celular; el botón las comparte (o las baja) para leerlas después.
+$("mandar").onclick = async () => {
+  const charlas = leer("patova-charlas", []);
+  if (!charlas.length) { $("mandar").textContent = "Todavía no hay charlas"; return; }
+  const txt = charlas.map((c) => `${c.fecha.slice(0, 16)} | ${c.personaje} | ${c.jugador || "solo"} | ${c.final} (${c.confianza})\n${c.situacion} ${c.look}. Manía: ${c.mania}\n${c.charla.join("\n")}`).join("\n\n");
+  const archivo = new File([txt], "charlas-patova.txt", { type: "text/plain" });
+  if (navigator.canShare?.({ files: [archivo] })) return navigator.share({ files: [archivo] }).catch(() => {});
+  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(archivo), download: archivo.name });
+  a.click();
+  URL.revokeObjectURL(a.href);
+};
+
+// Mantener para hablar. Escucha hasta que soltás: si el navegador corta solo, vuelve a arrancar y suma lo anterior.
+const Reconocer = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (!Reconocer) $("mic").classList.add("oculto");
+else {
+  $("enviar").classList.add("oculto");
+  $("texto").oninput = () => $("enviar").classList.toggle("oculto", !$("texto").value);
+  const rec = new Reconocer();
+  rec.lang = "es-UY"; rec.interimResults = false;
+  rec.continuous = !/Android/i.test(navigator.userAgent); // en Android, seguido repite las palabras
+  let dicho = "", antes = "", apretado = false;
+  rec.onresult = (e) => { dicho = antes + Array.from(e.results).map((r) => r[0].transcript.trim()).join(" "); };
+  rec.onerror = (e) => {
+    if (e.error !== "not-allowed" && e.error !== "service-not-allowed") return;
+    apretado = false;
+    $("yo").textContent = "Dale permiso al micrófono, o escribilo.";
+  };
+  rec.onend = () => {
+    if (apretado) { antes = dicho ? dicho + " " : ""; try { rec.start(); } catch {} return; }
+    $("mic").classList.remove("escuchando");
+    if (dicho.trim()) decir(dicho);
+    dicho = antes = "";
+  };
+  $("mic").onpointerdown = (e) => {
+    if (ocupado) return;
+    $("mic").setPointerCapture(e.pointerId); // que no se corte si el dedo se corre del botón
+    callar(); dicho = antes = ""; apretado = true;
+    $("mic").classList.add("escuchando");
+    try { rec.start(); } catch {}
+  };
+  $("mic").onpointerup = $("mic").onpointercancel = () => { apretado = false; try { rec.stop(); } catch {} };
+  $("mic").oncontextmenu = (e) => e.preventDefault();
+}
+
+mostrarPatova();
+</script>
+</body>
+</html>
