@@ -1,6 +1,6 @@
 // Los ojos vivos: sobre la foto va otra capa que tapa la pupila dibujada, pinta una que se mueve y baja un párpado.
 // La respiración es CSS (index.html). Los ojos de cada foto los encuentra arte/buscar-ojos.py; si una no está, queda quieta.
-import ojos from "./ojos.mjs?v=8";
+import ojos from "./ojos.mjs?v=9";
 
 const entre = (a, b) => a + Math.random() * (b - a);
 
@@ -8,7 +8,7 @@ const entre = (a, b) => a + Math.random() * (b - a);
 export function pupila(e, x, y) {
   const xs = e.borde.map((p) => p[0]), ys = e.borde.map((p) => p[1]);
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, rx = (x1 - x0) / 2 - e.r - 5, ry = (y1 - y0) / 2 - e.r - 5;
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, rx = Math.max(1, (x1 - x0) / 2 - e.r - 5), ry = Math.max(1, (y1 - y0) / 2 - e.r - 5);
   if (!x && !y) return [e.x, e.y];
   const px = e.x + x * rx, py = e.y + y * ry, lejos = Math.max(1, Math.hypot((px - cx) / rx, (py - cy) / ry));
   return [cx + (px - cx) / lejos, cy + (py - cy) / lejos];
@@ -34,11 +34,11 @@ export function vivo(svg) {
       return `<clipPath id="${svg.id}-ojo${i}"><polygon points="${borde}"/></clipPath>
         <g clip-path="url(#${svg.id}-ojo${i})">
           <circle cx="${e.x}" cy="${e.y}" r="${e.r + 2.5}" fill="${e.blanco}"/>
-          <g class="pupila"><circle r="${e.r}" fill="#111"/><circle r="${e.r * 0.34}" fill="#fff"/></g>
+          <g class="pupila"><circle r="${e.r}" fill="#111"/>${e.luz ? `<circle r="${e.r * 0.34}" fill="#fff"/>` : ""}</g>
           <polygon class="parpado" points="${borde}" fill="${e.piel}" stroke="#1a1210" stroke-width="7" style="--alto:${-alto}px"/>
         </g>
-        <g class="cerrado"><polygon points="${borde}" fill="${e.piel}" stroke="${e.piel}" stroke-width="9"/>
-          <path d="M${x0 + 2} ${medio}Q${(x0 + x1) / 2} ${medio + alto * 0.45} ${x1 - 2} ${medio}" fill="none" stroke="#1a1210" stroke-width="5"/></g>`;
+        <g class="cerrado"><polygon points="${borde}" fill="${e.piel}" stroke="${e.piel}" stroke-width="${(x1 - x0) * 0.1}"/>
+          <path d="M${x0 + 2} ${medio}Q${(x0 + x1) / 2} ${medio + alto * 0.45} ${x1 - 2} ${medio}" fill="none" stroke="#1a1210" stroke-width="${(x1 - x0) * 0.07}"/></g>`;
     }).join("");
     mirar(...hacia);
   }

@@ -308,11 +308,11 @@
 </main>
 <script type="module">
 // Al publicar cambios en estos archivos, subir el número (acá y en vivo.mjs): si no, el celular mezcla los viejos con la página nueva.
-import { FRASES, ErrorClave, azar, situaciones, crearIA, probarClave, crearPartida, saludar, decir as hablarle, oir, ordenar } from "./juego.mjs?v=8";
-import { personajes as todos } from "./personajes.mjs?v=8";
-import listos from "./listos.mjs?v=8";
-import { crearMic, grabar, hayMicro } from "./mic.mjs?v=8";
-import { vivo } from "./vivo.mjs?v=8";
+import { FRASES, ErrorClave, azar, situaciones, crearIA, probarClave, crearPartida, saludar, decir as hablarle, oir, ordenar } from "./juego.mjs?v=9";
+import { personajes as todos } from "./personajes.mjs?v=9";
+import listos from "./listos.mjs?v=9";
+import { crearMic, grabar, hayMicro } from "./mic.mjs?v=9";
+import { vivo } from "./vivo.mjs?v=9";
 
 const $ = (id) => document.getElementById(id);
 const leer = (k, si) => { try { return JSON.parse(localStorage.getItem(k)) ?? si; } catch { return si; } };
