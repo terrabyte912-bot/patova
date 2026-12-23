@@ -20,6 +20,19 @@ assert.deepEqual(ordenar([{ n: "a", entro: false, confianza: 60 }, { n: "b", ent
 assert.match(nueva({ nombre: "Ana", antes: [{ nombre: "Juan", situacion: situaciones[5], entro: false, frases: 8, dichos: ["soy primo del DJ"] }] }).system, /Juan: Dice que es el primo del DJ/);
 console.log("reglas: bien");
 
+// Los ojos: mire donde mire, la pupila queda adentro del blanco.
+{
+  const { pupila } = await import("./vivo.mjs"), { default: ojos } = await import("./ojos.mjs");
+  for (const [cara, dos] of Object.entries(ojos)) {
+    assert.equal(dos.length, 2, cara);
+    for (const e of dos) for (let a = 0; a < 16; a++) {
+      const [x, y] = pupila(e, Math.cos(a), Math.sin(a)), xs = e.borde.map((p) => p[0]), ys = e.borde.map((p) => p[1]);
+      assert(x - e.r > Math.min(...xs) && x + e.r < Math.max(...xs) && y - e.r > Math.min(...ys) && y + e.r < Math.max(...ys), cara);
+    }
+  }
+  console.log("ojos: bien");
+}
+
 if (process.argv[2] === "charla") {
   process.loadEnvFile(new URL("../prototipo/.env", import.meta.url));
   const gemini = crearIA(process.env.GEMINI_API_KEY);

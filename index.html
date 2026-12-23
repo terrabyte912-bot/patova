@@ -44,8 +44,7 @@
 
   /* Inicio */
   #inicio { padding-top: 22px; }
-  #inicio .patova { position: absolute; left: 50%; bottom: 120px; height: 66%; transform: translateX(-50%); z-index: 1; filter: drop-shadow(0 10px 0 rgba(0,0,0,.35)); animation: respira 3.2s ease-in-out infinite; transform-origin: 50% 100%; }
-  @keyframes respira { 50% { transform: translateX(-50%) scale(1.012, 1.008); } }
+  #inicio .patova { position: absolute; left: 50%; bottom: 120px; height: 66%; transform: translateX(-50%); z-index: 1; filter: drop-shadow(0 10px 0 rgba(0,0,0,.35)); transform-origin: 50% 100%; }
   #inicio .patova.entero { height: min(calc(50% * var(--tam, 1)), 56%); bottom: 200px; }
   #patovica.entero { height: calc(58% * var(--tam, 1)); bottom: 3%; }
   .icono { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; display: block; margin: auto; }
@@ -91,10 +90,18 @@
   .situacion small { display: block; font-family: var(--letra); font-weight: 900; font-size: 11px; letter-spacing: 1.5px; color: var(--cian); text-transform: uppercase; }
   .situacion span { font-family: var(--letra); font-weight: 900; font-size: 15px; color: #fff; }
   .escena { position: absolute; inset: 0; overflow: hidden; z-index: 1; pointer-events: none; }
-  #patovica { position: absolute; left: 50%; bottom: -15%; height: 90%; transform: translateX(-50%); transition: transform .2s; }
-  #patovica.salta { transform: translateX(-50%) scale(1.03); }
-  #patovica.habla { animation: habla .22s ease-in-out infinite alternate; }
-  @keyframes habla { from { transform: translateX(-50%) scale(1, 1); } to { transform: translateX(-50%) scale(1.012, 1.02) translateY(-4px); } }
+  #patovica { position: absolute; left: 50%; bottom: -15%; height: 90%; translate: -50% 0; transform-origin: 50% 100%; transition: scale .2s; animation: aire var(--aire, 3.4s) ease-in-out infinite, vaiven 7s ease-in-out infinite; }
+  #patovica.salta { scale: 1.03; }
+  #patovica.habla { animation: habla .22s ease-in-out infinite alternate, vaiven 7s ease-in-out infinite; }
+  /* Respira: toma aire rápido, lo aguanta y lo suelta despacio. Los pies quedan quietos. */
+  @keyframes aire { 0%, 100% { transform: scale(1, 1); } 38%, 52% { transform: scale(1.012, 1.018); } }
+  @keyframes vaiven { 0%, 100% { rotate: -.5deg; } 50% { rotate: .5deg; } }
+  .pupila { transition: transform .09s ease-out; }
+  .parpado { transform: translateY(var(--alto)); transition: transform .06s; }
+  .cierra .parpado { transform: none; }
+  .cerrado { opacity: 0; stroke-linejoin: round; stroke-linecap: round; }
+  .cierra .cerrado { opacity: 1; transition: opacity 0s .05s; }
+  @keyframes habla { from { transform: none; } to { transform: scale(1.012, 1.02) translateY(-4px); } }
   .globo { position: relative; z-index: 3; align-self: center; margin-top: 16px; max-width: 92%; font-family: var(--letra); font-weight: 900; font-size: 20px; line-height: 1.2; color: var(--n); background: #fff; border: 4px solid var(--n); border-radius: 22px; padding: 12px 16px; box-shadow: 0 6px 0 var(--n); }
   .globo::after { content: ""; position: absolute; bottom: -22px; left: 46%; border: 12px solid transparent; border-top: 14px solid var(--n); }
   .globo.pensando { color: #8f80b8; }
@@ -131,9 +138,8 @@
   #inicio { padding-top: 16px; }
   .cartel h1 { font-size: clamp(46px, 9dvh, 74px); }
   .cartel p { font-size: clamp(12px, 2.1dvh, 17px); }
-  #inicio .patova, #inicio .patova.entero { position: static; flex: 1 1 0; min-height: 0; width: 100%; height: auto; margin: 10px 0 -8px; object-fit: contain; object-position: 50% 100%; transform: none; animation: respira2 3.2s ease-in-out infinite; }
+  #inicio .patova, #inicio .patova.entero { position: static; flex: 1 1 0; min-height: 0; width: 100%; height: auto; margin: 10px 0 -8px; object-fit: contain; object-position: 50% 100%; transform: none; animation: aire var(--aire, 3.4s) ease-in-out infinite, vaiven 7s ease-in-out infinite; }
   #inicio .pie { margin-top: 0; }
-  @keyframes respira2 { 50% { transform: scale(1.012, 1.008); } }
   #patovica.entero { height: min(calc(72% * var(--tam, 1)), 78%); }
   .dos { display: flex; gap: 10px; }
   .dos .boton { font-size: 20px; }
@@ -175,7 +181,7 @@
       <h1>PATOVA</h1>
       <p>¿TE DEJA ENTRAR?</p>
     </div>
-    <img class="patova" id="pFoto" src="caras/patova-neutro.webp" alt="">
+    <svg class="patova" id="pFoto" preserveAspectRatio="xMidYMax meet" aria-hidden="true"></svg>
     <div class="pie" id="pasoPatova">
       <div class="panel selector">
         <button class="redondo" id="pAntes" aria-label="Patovica anterior"><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
@@ -240,7 +246,7 @@
   </section>
 
   <section id="juego" class="oculto">
-    <div class="escena"><img id="patovica" src="caras/patova-neutro.webp" alt="El patovica"></div>
+    <div class="escena"><svg id="patovica" role="img" aria-label="El patovica"></svg></div>
     <div class="arriba">
       <div class="situacion"><small id="quienVa">Tu situación</small><span id="situacion"></span><div class="quedan" id="quedan"></div></div>
       <button class="redondo" id="sonido" aria-label="Voz del patovica"><svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="ondas" d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/><path class="tachado" d="M17 9l5 6M22 9l-5 6"/></svg></button>
@@ -301,11 +307,12 @@
 
 </main>
 <script type="module">
-// Al publicar cambios en estos archivos, subir el número: si no, el celular mezcla los viejos con la página nueva.
-import { FRASES, ErrorClave, azar, situaciones, crearIA, probarClave, crearPartida, saludar, decir as hablarle, oir, ordenar } from "./juego.mjs?v=7";
-import { personajes as todos } from "./personajes.mjs?v=7";
-import listos from "./listos.mjs?v=7";
-import { crearMic, grabar, hayMicro } from "./mic.mjs?v=7";
+// Al publicar cambios en estos archivos, subir el número (acá y en vivo.mjs): si no, el celular mezcla los viejos con la página nueva.
+import { FRASES, ErrorClave, azar, situaciones, crearIA, probarClave, crearPartida, saludar, decir as hablarle, oir, ordenar } from "./juego.mjs?v=8";
+import { personajes as todos } from "./personajes.mjs?v=8";
+import listos from "./listos.mjs?v=8";
+import { crearMic, grabar, hayMicro } from "./mic.mjs?v=8";
+import { vivo } from "./vivo.mjs?v=8";
 
 const $ = (id) => document.getElementById(id);
 const leer = (k, si) => { try { return JSON.parse(localStorage.getItem(k)) ?? si; } catch { return si; } };
@@ -346,6 +353,8 @@ $("formClave").onsubmit = async (e) => {
 };
 const preguntar = (system, mensajes) => crearIA(leer("patova-clave", ""))(system, mensajes);
 
+const caraInicio = vivo($("pFoto")), caraJuego = vivo($("patovica"));
+
 // Elegir patovica
 function mostrarPatova() {
   const p = personajes[elegido];
@@ -354,9 +363,10 @@ function mostrarPatova() {
   $("pApodo").textContent = p.apodo;
   const nivel = Math.max(1, Math.min(5, Math.round((p.meta - p.inicio - 40) / 5)));
   $("pNivel").innerHTML = "DIFICULTAD " + Array.from({ length: 5 }, (_, i) => `<i class="${i < nivel ? "on" : ""}${nivel >= 4 ? " dura" : ""}"></i>`).join("");
-  $("pFoto").src = foto(p.id, "neutro");
+  caraInicio.poner(foto(p.id, "neutro"));
   for (const f of [$("pFoto"), $("patovica")]) f.classList.toggle("entero", p.id !== "patova");
   document.documentElement.style.setProperty("--tam", p.tamano || 1);
+  document.documentElement.style.setProperty("--aire", (3.4 / (p.ritmo || 1)).toFixed(2) + "s"); // el que habla lento, respira hondo
 }
 const mover = (n) => { elegido = (elegido + n + personajes.length) % personajes.length; mostrarPatova(); };
 $("pAntes").onclick = () => mover(-1);
@@ -486,7 +496,7 @@ function hablar(texto) {
 // La partida
 function cara(nombre) {
   const img = $("patovica");
-  img.src = foto(partida.quien.id, nombre);
+  caraJuego.poner(foto(partida.quien.id, nombre));
   img.classList.add("salta");
   setTimeout(() => img.classList.remove("salta"), 200);
 }
@@ -498,7 +508,7 @@ function pintarQuedan() {
 function pensar(si) {
   ocupado = si;
   $("globo").classList.toggle("pensando", si);
-  if (si) $("globo").textContent = "…";
+  if (si) { $("globo").textContent = "…"; caraJuego.fijar(0.5, -0.9); } else caraJuego.soltar(); // piensa mirando para arriba
 }
 function contesta(r) { $("globo").textContent = r.dice; cara(r.cara); hablar(r.dice); }
 
@@ -628,6 +638,7 @@ else {
     alEstado(estado, extra) {
       $("mic").classList.toggle("abriendo", estado === "abriendo" || estado === "cerrando");
       $("mic").classList.toggle("escuchando", estado === "escuchando");
+      estado === "quieto" ? caraJuego.soltar() : caraJuego.fijar(0, 0); // mientras hablás, te clava la mirada
       if (estado === "abriendo") $("yo").textContent = extra || "Esperá un segundo…";
       if (estado === "escuchando") $("yo").textContent = extra ? "Te escucho. Tocá de nuevo para mandar." : "Te escucho. Soltá para mandar.";
       if (estado === "quieto") $("yo").textContent = extra;
